@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}History - Threat Detection System{% endblock %}
+
+{% block content %}
+<h1>Scan History</h1>
+
+<div class="card">
+    <div style="margin-bottom: 20px;">
+        <a href="{{ url_for('main.history') }}" class="btn btn-primary">All</a>
+        <a href="{{ url_for('main.history', type='URL') }}" class="btn btn-primary">URL</a>
+        <a href="{{ url_for('main.history', type='File') }}" class="btn btn-primary">File</a>
+        <a href="{{ url_for('main.history', type='Email') }}" class="btn btn-primary">Email</a>
+        <a href="{{ url_for('main.history', type='QR') }}" class="btn btn-primary">QR</a>
+    </div>
+    
+    {% if scans.items %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Target</th>
+                    <th>Score</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in scans.items %}
+                    <tr>
+                        <td>{{ scan.scan_type }}</td>
+                        <td>{{ scan.target[:50] }}</td>
+                        <td>
+                            {% if scan.category == 'Safe' %}
+                                <span class="threat-score threat-safe">{{ scan.threat_score|round }}%</span>
+                            {% elif scan.category == 'Suspicious' %}
+                                <span class="threat-score threat-suspicious">{{ scan.threat_score|round }}%</span>
+                            {% else %}
+                                <span class="threat-score threat-malicious">{{ scan.threat_score|round }}%</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ scan.category }}</td>
+                        <td>{{ scan.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td><a href="{{ url_for('main.scan_detail', scan_id=scan.id) }}">View</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div style="margin-top: 20px; text-align: center;">
+            {% if scans.has_prev %}
+                <a href="{{ url_for('main.history', page=scans.prev_num) }}" class="btn btn-primary">Previous</a>
+            {% endif %}
+            
+            <span style="margin: 0 10px;">Page {{ scans.page }} of {{ scans.pages }}</span>
+            
+            {% if scans.has_next %}
+                <a href="{{ url_for('main.history', page=scans.next_num) }}" class="btn btn-primary">Next</a>
+            {% endif %}
+        </div>
+    {% else %}
+        <p>No scans found.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Details - Threat Detection System{% endblock %}
+
+{% block content %}
+<h1>Scan Details</h1>
+
+<div class="card">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div>
+            <p><strong>Scan Type:</strong> {{ scan.scan_type }}</p>
+            <p><strong>Target:</strong> {{ scan.target }}</p>
+            <p><strong>Date:</strong> {{ scan.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+        </div>
+        <div>
+            <p><strong>Threat Score:</strong> 
+                {% if scan.category == 'Safe' %}
+                    <span class="threat-score threat-safe">{{ scan.threat_score|round }}%</span>
+                {% elif scan.category == 'Suspicious' %}
+                    <span class="threat-score threat-suspicious">{{ scan.threat_score|round }}%</span>
+                {% else %}
+                    <span class="threat-score threat-malicious">{{ scan.threat_score|round }}%</span>
+                {% endif %}
+            </p>
+            <p><strong>Category:</strong> {{ scan.category }}</p>
+        </div>
+    </div>
+</div>
+
+{% if scan.get_threats() %}
+    <div class="card">
+        <h2>Detected Threats</h2>
+        <ul>
+            {% for threat in scan.get_threats() %}
+                <li>{{ threat }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+{% if scan.get_details() %}
+    <div class="card">
+        <h2>Details</h2>
+        <pre>{{ scan.get_details()|tojson(indent=2) }}</pre>
+    </div>
+{% endif %}
+
+<div>
+    <a href="{{ url_for('main.history') }}" class="btn btn-primary">Back to History</a>
+</div>
+{% endblock %}

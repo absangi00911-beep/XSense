@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Alerts - Threat Detection System{% endblock %}
+
+{% block content %}
+<h1>Alerts</h1>
+
+<div class="card">
+    {% if alerts.items %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Message</th>
+                    <th>Severity</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alert in alerts.items %}
+                    <tr>
+                        <td>{{ alert.title }}</td>
+                        <td>{{ alert.message }}</td>
+                        <td>
+                            {% if alert.severity == 'critical' %}
+                                <span style="background-color: #dc3545; color: white; padding: 5px 10px; border-radius: 3px;">{{ alert.severity }}</span>
+                            {% elif alert.severity == 'high' %}
+                                <span style="background-color: #fd7e14; color: white; padding: 5px 10px; border-radius: 3px;">{{ alert.severity }}</span>
+                            {% elif alert.severity == 'medium' %}
+                                <span style="background-color: #ffc107; color: #333; padding: 5px 10px; border-radius: 3px;">{{ alert.severity }}</span>
+                            {% else %}
+                                <span style="background-color: #17a2b8; color: white; padding: 5px 10px; border-radius: 3px;">{{ alert.severity }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ alert.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{% if not alert.read %}<strong>Unread</strong>{% else %}Read{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div style="margin-top: 20px; text-align: center;">
+            {% if alerts.has_prev %}
+                <a href="{{ url_for('main.alerts', page=alerts.prev_num) }}" class="btn btn-primary">Previous</a>
+            {% endif %}
+            
+            <span style="margin: 0 10px;">Page {{ alerts.page }} of {{ alerts.pages }}</span>
+            
+            {% if alerts.has_next %}
+                <a href="{{ url_for('main.alerts', page=alerts.next_num) }}" class="btn btn-primary">Next</a>
+            {% endif %}
+        </div>
+    {% else %}
+        <p>No alerts.</p>
+    {% endif %}
+</div>
+{% endblock %}

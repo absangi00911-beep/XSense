@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}QR Scanner - Threat Detection System{% endblock %}
+
+{% block content %}
+<h1>QR Code Scanner</h1>
+
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <p>Upload a QR code image to analyze for threats</p>
+    
+    <form id="qr-scan-form" onsubmit="scanQR(event)">
+        <div class="form-group">
+            <label for="qr_image">Select QR Code Image</label>
+            <input type="file" id="qr_image" name="qr_image" accept="image/*" required>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Scan QR Code</button>
+    </form>
+    
+    <div id="result" style="margin-top: 30px; display: none;">
+        <h3>Scan Result</h3>
+        <div id="result-content"></div>
+    </div>
+</div>
+
+<script>
+function scanQR(event) {
+    event.preventDefault();
+    
+    const fileInput = document.getElementById('qr_image');
+    const file = fileInput.files[0];
+    
+    const formData = new FormData();
+    formData.append('qr_image', file);
+    
+    fetch('{{ url_for("scanner.scan_qr") }}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        const resultDiv = document.getElementById('result');
+        const resultContent = document.getElementById('result-content');
+        
+        let categoryClass = 'threat-safe';
+        if (data.category === 'Suspicious') categoryClass = 'threat-suspicious';
+        else if (data.category === 'Malicious') categoryClass = 'threat-malicious';
+        
+        resultContent.innerHTML = `
+            <div class="card">
+                <p><strong>Decoded Data:</strong> ${data.decoded_data || 'Could not decode QR'}</p>
+                <p><strong>Threat Score:</strong> <span class="threat-score ${categoryClass}">${data.threat_score.toFixed(0)}%</span></p>
+                <p><strong>Category:</strong> <span class="threat-score ${categoryClass}">${data.category}</span></p>
+                <p><strong>Threats Detected:</strong> ${data.threats.length > 0 ? data.threats.join(', ') : 'None'}</p>
+            </div>
+        `;
+        
+        resultDiv.style.display = 'block';
+    })
+    .catch(error => {
+        alert('Error scanning QR code: ' + error);
+    });
+}
+</script>
+{% endblock %}

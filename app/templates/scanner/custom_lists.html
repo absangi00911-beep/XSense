@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Custom Lists - Threat Detection System{% endblock %}
+
+{% block content %}
+<h1>Custom Lists</h1>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    <div class="card">
+        <h2>✅ Whitelist</h2>
+        <p>Items in your whitelist are automatically marked as safe</p>
+        
+        <form method="POST" action="{{ url_for('scanner.add_custom_list') }}" style="margin-bottom: 20px;">
+            <input type="hidden" name="list_type" value="whitelist">
+            <div class="form-group">
+                <input type="text" name="item_value" placeholder="URL or domain" required>
+            </div>
+            <div class="form-group">
+                <select name="item_type">
+                    <option>URL</option>
+                    <option>Domain</option>
+                    <option>Hash</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-success" style="width: 100%;">Add to Whitelist</button>
+        </form>
+        
+        {% if whitelist %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Type</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in whitelist %}
+                        <tr>
+                            <td>{{ item.item_value }}</td>
+                            <td>{{ item.item_type }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('scanner.remove_custom_list', list_id=item.id) }}" style="display:inline;">
+                                    <button type="submit" class="btn btn-danger" style="padding: 5px 10px;">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No items in whitelist</p>
+        {% endif %}
+    </div>
+    
+    <div class="card">
+        <h2>❌ Blacklist</h2>
+        <p>Items in your blacklist are automatically marked as malicious</p>
+        
+        <form method="POST" action="{{ url_for('scanner.add_custom_list') }}" style="margin-bottom: 20px;">
+            <input type="hidden" name="list_type" value="blacklist">
+            <div class="form-group">
+                <input type="text" name="item_value" placeholder="URL or domain" required>
+            </div>
+            <div class="form-group">
+                <select name="item_type">
+                    <option>URL</option>
+                    <option>Domain</option>
+                    <option>Hash</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-danger" style="width: 100%;">Add to Blacklist</button>
+        </form>
+        
+        {% if blacklist %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Type</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in blacklist %}
+                        <tr>
+                            <td>{{ item.item_value }}</td>
+                            <td>{{ item.item_type }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('scanner.remove_custom_list', list_id=item.id) }}" style="display:inline;">
+                                    <button type="submit" class="btn btn-danger" style="padding: 5px 10px;">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No items in blacklist</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

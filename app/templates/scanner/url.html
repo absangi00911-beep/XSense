@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}URL Scanner - Threat Detection System{% endblock %}
+
+{% block content %}
+<h1>URL Scanner</h1>
+
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <p>Analyze any URL for phishing, malware, and other threats</p>
+    
+    <form id="url-scan-form" onsubmit="scanURL(event)">
+        <div class="form-group">
+            <label for="url">Enter URL</label>
+            <input type="url" id="url" name="url" placeholder="https://example.com" required>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Scan URL</button>
+    </form>
+    
+    <div id="result" style="margin-top: 30px; display: none;">
+        <h3>Scan Result</h3>
+        <div id="result-content"></div>
+    </div>
+</div>
+
+<script>
+function scanURL(event) {
+    event.preventDefault();
+    
+    const url = document.getElementById('url').value;
+    const formData = new FormData();
+    formData.append('url', url);
+    
+    fetch('{{ url_for("scanner.scan_url") }}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        const resultDiv = document.getElementById('result');
+        const resultContent = document.getElementById('result-content');
+        
+        let categoryClass = 'threat-safe';
+        if (data.category === 'Suspicious') categoryClass = 'threat-suspicious';
+        else if (data.category === 'Malicious') categoryClass = 'threat-malicious';
+        
+        resultContent.innerHTML = `
+            <div class="card">
+                <p><strong>URL:</strong> ${url}</p>
+                <p><strong>Threat Score:</strong> <span class="threat-score ${categoryClass}">${data.threat_score.toFixed(0)}%</span></p>
+                <p><strong>Category:</strong> <span class="threat-score ${categoryClass}">${data.category}</span></p>
+                <p><strong>Threats Detected:</strong> ${data.threats.length > 0 ? data.threats.join(', ') : 'None'}</p>
+            </div>
+        `;
+        
+        resultDiv.style.display = 'block';
+    })
+    .catch(error => {
+        alert('Error scanning URL: ' + error);
+    });
+}
+</script>
+{% endblock %}

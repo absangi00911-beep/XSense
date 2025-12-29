@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Email Scanner - Threat Detection System{% endblock %}
+
+{% block content %}
+<h1>Email Analyzer</h1>
+
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <p>Paste email content to check for phishing and spam</p>
+    
+    <form id="email-scan-form" onsubmit="scanEmail(event)">
+        <div class="form-group">
+            <label for="email_content">Email Content</label>
+            <textarea id="email_content" name="email_content" placeholder="Paste email content here..." required></textarea>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Analyze Email</button>
+    </form>
+    
+    <div id="result" style="margin-top: 30px; display: none;">
+        <h3>Analysis Result</h3>
+        <div id="result-content"></div>
+    </div>
+</div>
+
+<script>
+function scanEmail(event) {
+    event.preventDefault();
+    
+    const emailContent = document.getElementById('email_content').value;
+    const formData = new FormData();
+    formData.append('email_content', emailContent);
+    
+    fetch('{{ url_for("scanner.scan_email") }}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        const resultDiv = document.getElementById('result');
+        const resultContent = document.getElementById('result-content');
+        
+        let categoryClass = 'threat-safe';
+        if (data.category === 'Suspicious') categoryClass = 'threat-suspicious';
+        else if (data.category === 'Malicious') categoryClass = 'threat-malicious';
+        
+        resultContent.innerHTML = `
+            <div class="card">
+                <p><strong>Threat Score:</strong> <span class="threat-score ${categoryClass}">${data.threat_score.toFixed(0)}%</span></p>
+                <p><strong>Category:</strong> <span class="threat-score ${categoryClass}">${data.category}</span></p>
+                <p><strong>Threats Detected:</strong> ${data.threats.length > 0 ? data.threats.join(', ') : 'None'}</p>
+            </div>
+        `;
+        
+        resultDiv.style.display = 'block';
+    })
+    .catch(error => {
+        alert('Error analyzing email: ' + error);
+    });
+}
+</script>
+{% endblock %}

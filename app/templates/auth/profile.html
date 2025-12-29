@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - Threat Detection System{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+    <h1>User Profile</h1>
+    
+    <div class="card">
+        <h2>Account Information</h2>
+        <p><strong>Username:</strong> {{ user.username }}</p>
+        <p><strong>Email:</strong> {{ user.email }}</p>
+        <p><strong>Role:</strong> {{ user.role }}</p>
+        <p><strong>Member Since:</strong> {{ user.created_at.strftime('%Y-%m-%d') }}</p>
+        {% if user.last_login %}
+            <p><strong>Last Login:</strong> {{ user.last_login.strftime('%Y-%m-%d %H:%M') }}</p>
+        {% endif %}
+    </div>
+    
+    <div class="card">
+        <h2>Update Email</h2>
+        <form method="POST" action="{{ url_for('auth.update_profile') }}">
+            <div class="form-group">
+                <label for="email">New Email</label>
+                <input type="email" id="email" name="email" value="{{ user.email }}">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Update Email</button>
+        </form>
+    </div>
+    
+    <div class="card">
+        <h2>Change Password</h2>
+        <form method="POST" action="{{ url_for('auth.change_password') }}">
+            <div class="form-group">
+                <label for="current_password">Current Password</label>
+                <input type="password" id="current_password" name="current_password" required>
+            </div>
+            <div class="form-group">
+                <label for="new_password">New Password</label>
+                <input type="password" id="new_password" name="new_password" required>
+            </div>
+            <div class="form-group">
+                <label for="confirm_password">Confirm New Password</label>
+                <input type="password" id="confirm_password" name="confirm_password" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Change Password</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

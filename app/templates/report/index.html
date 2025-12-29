@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Threat Detection System{% endblock %}
+
+{% block content %}
+<h1>Report Generation</h1>
+
+<div class="card">
+    <h2>Generate Report</h2>
+    
+    <form id="report-form">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div class="form-group">
+                <label for="date_from">Date From</label>
+                <input type="date" id="date_from" name="date_from">
+            </div>
+            
+            <div class="form-group">
+                <label for="date_to">Date To</label>
+                <input type="date" id="date_to" name="date_to">
+            </div>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+            <button type="button" class="btn btn-primary" onclick="generateReport('pdf')" style="width: 100%;">📄 PDF Report</button>
+            <button type="button" class="btn btn-primary" onclick="generateReport('csv')" style="width: 100%;">📊 CSV Export</button>
+            <button type="button" class="btn btn-primary" onclick="generateReport('json')" style="width: 100%;">📋 JSON Export</button>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="margin-top: 30px;">
+    <h2>Statistics</h2>
+    <div id="statistics-content" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px;"></div>
+</div>
+
+<script>
+function generateReport(format) {
+    const form = document.getElementById('report-form');
+    const formData = new FormData(form);
+    
+    const url = format === 'pdf' ? '{{ url_for("report.generate_pdf") }}' :
+                format === 'csv' ? '{{ url_for("report.generate_csv") }}' :
+                '{{ url_for("report.generate_json") }}';
+    
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.responseType = 'blob';
+    
+    xhr.onload = function() {
+        const blob = xhr.response;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `report.${format}`;
+        link.click();
+    };
+    
+    xhr.send(formData);
+}
+
+// Load statistics on page load
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('{{ url_for("report.statistics") }}')
+        .then(response => response.json())
+        .then(data => {
+            const content = document.getElementById('statistics-content');
+            content.innerHTML = `
+                <div class="card">
+                    <h3>${data.total_scans}</h3>
+                    <p>Total Scans</p>
+                </div>
+                <div class="card">
+                    <h3>${data.safe_count}</h3>
+                    <p>Safe</p>
+                </div>
+                <div class="card">
+                    <h3>${data.suspicious_count}</h3>
+                    <p>Suspicious</p>
+                </div>
+                <div class="card">
+                    <h3>${data.malicious_count}</h3>
+                    <p>Malicious</p>
+                </div>
+                <div class="card">
+                    <h3>${data.avg_threat.toFixed(1)}%</h3>
+                    <p>Avg Threat Score</p>
+                </div>
+            `;
+        });
+});
+</script>
+{% endblock %}
