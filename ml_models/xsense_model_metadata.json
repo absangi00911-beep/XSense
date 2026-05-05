@@ -1,0 +1,10 @@
+{
+  "model_name": "xsense_model",
+  "saved_at": "2026-01-11T00:17:54.708022",
+  "model_type": "RandomForestClassifier",
+  "n_estimators": 20,
+  "n_features": 34,
+  "train_accuracy": 1.0,
+  "test_accuracy": 1.0,
+  "status": "trained"
+}

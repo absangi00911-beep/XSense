@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Entry point for the Enhanced Intelligent Threat Detection System
+Entry point for XSense
 """
 import os
 import sys

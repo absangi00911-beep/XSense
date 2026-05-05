@@ -86,9 +86,17 @@ def scan_url():
 
     return jsonify({
         'scan_id': scan.id,
-        'threat_score': scan.threat_score,
-        'category': scan.category,
-        'threats': scan.get_threats(),
+        'url': url,
+        'threat_score': result.get('threat_score', 0),
+        'category': result.get('category', 'Safe'),
+        'confidence': result.get('confidence', 0),
+        'model_used': result.get('model_used', 'Traditional Analysis'),
+        'threats': result.get('threats', []),
+        'tags': result.get('tags', []),
+        'reasoning': result.get('reasoning', {}),
+        'indicators': result.get('indicators', {}),
+        'threat_breakdown': result.get('threat_breakdown', []),
+        'details': result.get('details', {}),
         'recommendations': recommendations
     })
 
@@ -157,6 +165,7 @@ def scan_file():
             'scan_id': scan.id,
             'threat_score': scan.threat_score,
             'category': scan.category,
+            'confidence': result.get('confidence', 0),
             'threats': scan.get_threats(),
             'recommendations': recommendations
         })

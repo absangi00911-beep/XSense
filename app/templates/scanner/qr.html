@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}QR Scanner - Threat Detection System{% endblock %}
+{% block title %}QR Scanner - XSense{% endblock %}
 
 {% block content %}
 <h1>QR Code Scanner</h1>
@@ -30,6 +30,28 @@ function scanQR(event) {
     const fileInput = document.getElementById('qr_image');
     const file = fileInput.files[0];
     
+    if (!file) {
+        alert('Please select a QR code image to scan');
+        return;
+    }
+    
+    const resultDiv = document.getElementById('result');
+    const resultContent = document.getElementById('result-content');
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    
+    // Show loading state
+    resultContent.innerHTML = `
+        <div style="padding: 20px; text-align: center; background-color: #e7f3ff; border: 1px solid #b3d9ff; border-radius: 4px; color: #004085;">
+            <div style="margin-bottom: 10px;">🔍 Scanning QR code...</div>
+            <div style="width: 30px; height: 30px; border: 3px solid #004085; border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+        </div>
+    `;
+    resultDiv.style.display = 'block';
+    
+    // Disable button during scan
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Scanning...';
+    
     const formData = new FormData();
     formData.append('qr_image', file);
     
@@ -37,29 +59,165 @@ function scanQR(event) {
         method: 'POST',
         body: formData
     })
-    .then(response => response.json())
+    .then(response => {
+        if (!response.ok) {
+            if (response.status === 401 || response.status === 302) {
+                window.location.href = '/auth/login?next=' + encodeURIComponent(window.location.pathname);
+                return null;
+            }
+            throw new Error(`HTTP Error ${response.status}`);
+        }
+        return response.json();
+    })
     .then(data => {
-        const resultDiv = document.getElementById('result');
-        const resultContent = document.getElementById('result-content');
+        if (!data) return;
         
         let categoryClass = 'threat-safe';
         if (data.category === 'Suspicious') categoryClass = 'threat-suspicious';
         else if (data.category === 'Malicious') categoryClass = 'threat-malicious';
+        
+        // Build tags HTML
+        let tagsHTML = '';
+        if (data.tags && data.tags.length > 0) {
+            tagsHTML = '<div style="margin: 15px 0;"><strong>Threat Tags:</strong><br>';
+            data.tags.forEach(tag => {
+                tagsHTML += `<span style="display: inline-block; margin: 5px 5px 5px 0; padding: 6px 12px; background-color: ${tag.color}; color: white; border-radius: 20px; font-size: 12px; font-weight: bold;">${tag.name}</span>`;
+            });
+            tagsHTML += '</div>';
+        }
+        
+        // Build reasoning HTML
+        let reasoningHTML = '';
+        if (data.reasoning && data.reasoning.summary) {
+            reasoningHTML = `
+                <div style="margin: 20px 0; padding: 15px; background-color: #f8f9fa; border-left: 4px solid #007bff; border-radius: 4px;">
+                    <strong>📋 Threat Assessment Reasoning:</strong>
+                    <p style="margin: 10px 0 0 0; font-style: italic;">${data.reasoning.summary}</p>
+            `;
+            
+            if (data.reasoning.factors && data.reasoning.factors.length > 0) {
+                reasoningHTML += '<p style="margin: 10px 0; font-weight: 600;">Key Factors:</p><ul style="margin: 5px 0; padding-left: 20px;">';
+                data.reasoning.factors.forEach(factor => {
+                    reasoningHTML += `<li>${factor}</li>`;
+                });
+                reasoningHTML += '</ul>';
+            }
+            
+            if (data.reasoning.contributing_sources && data.reasoning.contributing_sources.length > 0) {
+                reasoningHTML += '<p style="margin: 10px 0; font-weight: 600;">Detection Methods:</p><ul style="margin: 5px 0; padding-left: 20px;">';
+                data.reasoning.contributing_sources.forEach(source => {
+                    reasoningHTML += `<li>${source}</li>`;
+                });
+                reasoningHTML += '</ul>';
+            }
+            
+            reasoningHTML += '</div>';
+        }
         
         resultContent.innerHTML = `
             <div class="card">
                 <p><strong>Decoded Data:</strong> ${data.decoded_data || 'Could not decode QR'}</p>
                 <p><strong>Threat Score:</strong> <span class="threat-score ${categoryClass}">${data.threat_score.toFixed(0)}%</span></p>
                 <p><strong>Category:</strong> <span class="threat-score ${categoryClass}">${data.category}</span></p>
+                <p><strong>Confidence:</strong> ${(data.confidence * 100).toFixed(0)}%</p>
+                <p><strong>Detection Method:</strong> ${data.model_used || 'Traditional Analysis'}</p>
+                ${tagsHTML}
+                ${reasoningHTML}
+                
+                <!-- Threat Indicators Section -->
+                ${buildIndicatorsSection(data)}
+                
+                <!-- Threat Breakdown Section -->
+                ${buildThreatBreakdownSection(data)}
+                
                 <p><strong>Threats Detected:</strong> ${data.threats.length > 0 ? data.threats.join(', ') : 'None'}</p>
             </div>
         `;
         
         resultDiv.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Scan QR Code';
     })
     .catch(error => {
-        alert('Error scanning QR code: ' + error);
+        console.error('Scan error:', error);
+        resultContent.innerHTML = `
+            <div style="padding: 15px; background-color: #f8d7da; border: 1px solid #f5c6cb; border-radius: 4px; color: #721c24;">
+                <strong>❌ Error scanning QR code:</strong> ${error.message}<br>
+                <small>Please make sure you are logged in and the image is a valid QR code.</small>
+            </div>
+        `;
+        resultDiv.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Scan QR Code';
     });
+}
+
+// Add CSS for loading spinner animation
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+`;
+document.head.appendChild(style);
+
+function buildIndicatorsSection(data) {
+    if (!data.indicators) return '';
+    
+    let html = '';
+    const categories = ['reputation', 'behavioral', 'structural'];
+    const categoryLabels = {
+        'reputation': '🛡️ Reputation Indicators',
+        'behavioral': '⚠️ Behavioral Indicators',
+        'structural': '🔗 Structural Indicators'
+    };
+    
+    for (const cat of categories) {
+        const indicators = data.indicators[cat] || [];
+        if (indicators.length > 0) {
+            html += `<div style="margin: 20px 0; padding: 12px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">`;
+            html += `<strong>${categoryLabels[cat]}:</strong>`;
+            html += `<ul style="margin: 10px 0; padding-left: 20px;">`;
+            
+            indicators.forEach(ind => {
+                const severityColor = {
+                    'Critical': '#dc3545',
+                    'High': '#fd7e14',
+                    'Medium': '#ffc107',
+                    'Low': '#17a2b8'
+                }[ind.severity] || '#6c757d';
+                
+                html += `<li style="margin: 8px 0;">`;
+                html += `<strong>${ind.indicator}</strong>`;
+                if (ind.value) html += ` <code style="background: #f5f5f5; padding: 2px 6px; border-radius: 3px;">${ind.value}</code>`;
+                if (ind.severity) html += ` <span style="color: white; background-color: ${severityColor}; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: bold;">${ind.severity}</span>`;
+                if (ind.risk) html += `<br><span style="color: #666; font-size: 12px;">⚠️ ${ind.risk}</span>`;
+                html += `</li>`;
+            });
+            
+            html += `</ul></div>`;
+        }
+    }
+    
+    return html;
+}
+
+function buildThreatBreakdownSection(data) {
+    if (!data.threat_breakdown || data.threat_breakdown.length === 0) return '';
+    
+    let html = `<div style="margin: 20px 0; padding: 12px; background-color: #f0f0f0; border-left: 4px solid #6c757d; border-radius: 4px;">`;
+    html += `<strong>📊 Threat Breakdown (Analysis Details):</strong>`;
+    html += `<ul style="margin: 10px 0; padding-left: 20px;">`;
+    
+    data.threat_breakdown.forEach(bd => {
+        html += `<li style="margin: 8px 0;">`;
+        html += `<strong>${bd.type}</strong> - Score: ${bd.score}`;
+        if (bd.assessment) html += `<br><span style="color: #555; font-size: 12px;">${bd.assessment}</span>`;
+        html += `</li>`;
+    });
+    
+    html += `</ul></div>`;
+    return html;
 }
 </script>
 {% endblock %}

@@ -1,5 +1,5 @@
 """
-Recommendation Engine for Threat Detection System
+Recommendation Engine for XSense
 Provides intelligent recommendations based on scan history and threat patterns
 """
 from app.models import Scan, Alert, CustomList

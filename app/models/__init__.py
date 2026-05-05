@@ -1,5 +1,5 @@
 """
-Database models for the Threat Detection System
+Database models for XSense
 """
 from app import db, login_manager
 from flask_login import UserMixin

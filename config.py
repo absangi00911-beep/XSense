@@ -1,5 +1,5 @@
 """
-Configuration settings for the Threat Detection System
+Configuration settings for XSense
 """
 import os
 from datetime import timedelta

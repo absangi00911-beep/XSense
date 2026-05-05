@@ -1,0 +1,9 @@
+{
+  "accuracy": 0.612,
+  "precision": 0.6117216834402077,
+  "recall": 0.612,
+  "f1": 0.6095728069845577,
+  "auc": null,
+  "samples": 5000,
+  "features": 100
+}
