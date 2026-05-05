@@ -36,5 +36,5 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD python -c "import requests; requests.get('http://localhost:${PORT}/health', timeout=5)" || exit 1
 
-# Run the application
-CMD ["gunicorn", "wsgi:app", "--workers", "2", "--threads", "2", "--timeout", "120", "--bind", "0.0.0.0:$PORT"]
+# Run the application (using shell to expand $PORT)
+CMD gunicorn wsgi:app --workers 2 --threads 2 --timeout 120 --bind 0.0.0.0:${PORT:-5000}
