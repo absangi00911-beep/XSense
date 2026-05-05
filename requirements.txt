@@ -1,24 +1,50 @@
+# Web framework
 Flask==3.0.0
 Flask-SQLAlchemy==3.1.1
 Flask-Login==0.6.3
 Werkzeug==3.0.1
-python-magic==0.4.27
-pefile==2023.2.7
-pycryptodome==3.19.0
-Pillow==10.4.0
-qrcode==7.4.2
-pyzbar==0.1.9
+
+# HTTP & networking
 requests==2.31.0
-python-whois==0.8.0
-ReportLab==4.2.5
-APScheduler==3.10.4
+
+# ML inference (models won't be loaded, but scanner code imports these)
 scikit-learn==1.5.0
 numpy==1.26.0
-pandas==2.2.0
 joblib==1.4.2
+
+# Data
+pandas==2.2.0
+
+# QR code generation (encoding only — decoding via pyzbar removed)
+qrcode==7.4.2
+Pillow==10.4.0
+
+# PE file parsing (pure Python, no system libs needed)
+pefile==2023.2.7
+
+# Crypto
+pycryptodome==3.19.0
+
+# PDF report generation
+ReportLab==4.2.5
+
+# Scheduling
+APScheduler==3.10.4
+
+# Utilities
 python-dotenv==1.0.0
 email-validator==2.1.0
 tldextract==5.1.1
-matplotlib==3.8.2
-seaborn==0.13.0
 beautifulsoup4==4.12.2
+
+# Production WSGI server
+gunicorn==21.2.0
+
+# REMOVED (require system libraries — not available on Render free tier):
+# python-magic==0.4.27   → needs libmagic1
+# pyzbar==0.1.9          → needs libzbar0  (QR *decode* from images disabled)
+# python-whois==0.8.0    → flaky DNS lookups in serverless environments
+
+# REMOVED (ML training only — not needed at inference / heuristic time):
+# matplotlib==3.8.2
+# seaborn==0.13.0

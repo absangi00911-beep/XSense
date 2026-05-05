@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: xsense
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --threads 2 --timeout 120 --bind 0.0.0.0:$PORT
+    plan: free
+
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      # Generate a real secret: python -c "import secrets; print(secrets.token_hex(32))"
+      - key: SECRET_KEY
+        generateValue: true
+      # SQLite path — lives in /tmp so it persists across requests within one instance
+      # For data that survives redeploys, swap this for a Render PostgreSQL URL
+      - key: SQLALCHEMY_DATABASE_URI
+        value: sqlite:////tmp/xsense.db
+      # Uploads go to /tmp so the directory always exists and is writable
+      - key: UPLOAD_FOLDER
+        value: /tmp/xsense_uploads
+
+    # Tell Render to install system packages needed by Pillow / pyzbar
+    # (add libzbar0 only if you want QR image decode to work)
+    # Render free tier supports apt packages via the native environment
